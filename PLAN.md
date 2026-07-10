@@ -2,7 +2,7 @@
 
 - **Owner:** Chris
 - **Date:** 2026-07-09
-- **Status:** Approved plan, pre-Phase 0
+- **Status:** Phase 0 complete (2026-07-09) — Phase 1 (workflow audit + vault retrofit) is current
 - **Source concept:** [Agentic OS setup (Chase AI summary)](https://github.com/tim-kaa-py/ai-wiki/blob/main/summaries/2026-06-25_chase-ai_agentic-os-setup-10x-claude-code.md)
 
 ---
@@ -45,11 +45,11 @@ Effort stays at the default (`high`) for scheduled jobs; never stack `max`/`ultr
 
 **Goal:** a clean home with the OS's own operating manual.
 
-- [ ] Create repo (`agentic-os` or similar) with `PLAN.md` (this file) at root.
-- [ ] Write root `CLAUDE.md`: naming conventions, directory layout, where outputs go, budget rules, the dual-write rule, the model policy table above.
-- [ ] Set up the cost ledger (append-only file or Supabase table; loops write to it).
-- [ ] Vendor Printify OAuth plumbing from `mockup-engine` into `lib/printify/`. Smoke-test with a dry run.
-- [ ] Install `workflow-audit` skill (personal scope: `~/.claude/skills/workflow-audit/` — it will be reused for other domains).
+- [x] Create repo (`agentic-os` or similar) with `PLAN.md` (this file) at root. *(2026-07-09: `~/Projects/agentic-os`)*
+- [x] Write root `CLAUDE.md`: naming conventions, directory layout, where outputs go, budget rules, the dual-write rule, the model policy table above. *(VAULT_PATH resolved to `~/Desktop/Chris P HQ`; Supabase ref still TODO by design)*
+- [x] Set up the cost ledger (append-only file or Supabase table; loops write to it). *(file: `ledger/ledger.jsonl`, schema in `ledger/README.md`)*
+- [x] Vendor Printify OAuth plumbing from `mockup-engine` into `lib/printify/`. Smoke-test with a dry run. *(6/6 checks incl. live read-only shops call — shop 26220914 verified)*
+- [x] Install `workflow-audit` skill (personal scope: `~/.claude/skills/workflow-audit/` — it will be reused for other domains). *(from `~/Downloads/workflow-audit.skill`)*
 
 **Done when:** a fresh Claude Code session in the repo can explain the OS's rules from `CLAUDE.md` alone, and a Printify dry-run passes.
 
