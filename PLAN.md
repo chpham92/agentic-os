@@ -57,8 +57,8 @@ Effort stays at the default (`high`) for scheduled jobs; never stack `max`/`ultr
 
 **Goal:** a scored, evidence-based queue of what to codify — plus the vault retrofit.
 
-- [ ] Run the `workflow-audit` skill on the Etsy domain (all three passes: session mining of the last 10–20 sessions, brain-dump interview, calendar walk). Output: `workflows.md` at repo root.
-- [ ] Expected pipeline to be confirmed by evidence, not assumed: niche/breed research → design brief under Printify embroidery constraints → mockups → listing copy → publish → Pinterest → weekly performance review against the 30-day protocol.
+- [x] Run the `workflow-audit` skill on the Etsy domain (all three passes: session mining of the last 10–20 sessions, brain-dump interview, calendar walk). Output: `workflows.md` at repo root. *(2026-07-10: session mining came up empty — no real Etsy session history exists on this machine, the research/design work happens in claude.ai's browser, not Claude Code. Interview + calendar walk carried the audit.)*
+- [x] Expected pipeline to be confirmed by evidence, not assumed: niche/breed research → design brief under Printify embroidery constraints → mockups → listing copy → publish → Pinterest → weekly performance review against the 30-day protocol. *(Confirmed with one correction: Pinterest is automated via Alura, not a manual step — see workflows.md Conflicts section.)*
 - [ ] Decide the shop-stats data source. Default for v1: weekly Etsy CSV export dropped into a watched folder. (Etsy API requires app approval — parked as an upgrade.)
 - [ ] Vault retrofit: have Claude read the vault and propose the structure; add vault-root `CLAUDE.md`; generate `index.md` per folder.
 
