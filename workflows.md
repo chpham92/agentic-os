@@ -58,12 +58,12 @@ Ranked by score, with #4 pulled forward ahead of #5 despite the lower score — 
 ### 4. shop-performance-review — score 36 (queued ahead of niche-research despite lower score)
 
 - **Trigger phrase:** "Run this week's shop review" (or scheduled)
-- **Inputs:** weekly Etsy CSV export (per PLAN.md decision), Etsy Ads spend, Pinterest traffic/conversion data (new — only ~2 weeks of data as of this audit, set up via Alura's automation)
+- **Inputs:** hybrid weekly drop (decided 2026-07-10, see PLAN.md Phase 1) — Etsy's native Orders/Order Items CSV (Shop Manager → Settings → Options → Download Data; free, no Alura upgrade) for sales/revenue, plus a screenshot of Etsy's Stats page for visits/views/conversion rate (no CSV export exists for that data at any tier), plus Pinterest traffic/conversion data (new — only ~2 weeks of data as of this audit, set up via Alura's automation)
 - **Outputs:** a vault review note + flagged decisions + metrics rows to Supabase (dual-write rule)
-- **Tools / APIs:** CSV drop folder, Supabase (Phase 3+)
-- **Human gates:** report + flag only — human decides on protocol adjustments (per PLAN.md's Open Questions default)
+- **Tools / APIs:** watched drop folder (CSV + screenshot), Supabase (Phase 3+)
+- **Human gates:** report + flag only — human decides on protocol adjustments (per PLAN.md's Open Questions default); human also does the weekly CSV download + screenshot by hand, this isn't API-automatable without Etsy app approval
 - **Promotion path:** skill → weekly scheduled loop (Opus 4.8, per model policy) → self-improving per CLAUDE.md Prime rule 3 (self-eval appended each run, proposed skill edits go to approval queue)
-- **Validate-first step:** do one review manually against a real weekly CSV export before scheduling anything
+- **Validate-first step:** do one review manually against a real weekly CSV + Stats screenshot pair before scheduling anything — confirm Claude can actually read both formats reliably in one pass
 - **Why queued ahead of #5:** this isn't a low-value workflow that happens to score lower — it's a workflow that **isn't happening at all** right now while money is actively being spent on Etsy Ads with zero oversight. The score reflects intended cadence, not current practice; the gap itself is the priority signal, not the raw F×T×D math.
 
 ### 5. niche-research — score 32
