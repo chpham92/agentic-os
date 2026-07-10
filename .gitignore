@@ -1,0 +1,15 @@
+# secrets — credentials live in env / external .env, never in the repo
+.env
+.env.*
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# node (Phase 4 dashboard)
+node_modules/
+.next/
+
+# macOS
+.DS_Store

@@ -1,0 +1,125 @@
+# Agentic OS — Build Plan (v1)
+
+- **Owner:** Chris
+- **Date:** 2026-07-09
+- **Status:** Approved plan, pre-Phase 0
+- **Source concept:** [Agentic OS setup (Chase AI summary)](https://github.com/tim-kaa-py/ai-wiki/blob/main/summaries/2026-06-25_chase-ai_agentic-os-setup-10x-claude-code.md)
+
+---
+
+## What this is
+
+A ground-up rebuild of a personal agentic OS on Claude Code, in four levels: **L1** codified skills + loops, **L2** a navigable memory structure (the existing Obsidian vault, retrofitted), **L3** a web dashboard, **L4** distribution. v1 ships through L3. Levels 1–2 carry ~90% of the value; the dashboard is the reward for building them properly, not the starting point.
+
+Everything is rebuilt fresh **except the Obsidian vault**, which is retrofitted in place.
+
+## Standing decisions
+
+1. **Fresh rebuild, one exception.** New repo, new skills, new loop architecture. The Printify OAuth/API plumbing from `mockup-engine` is ported as a vendored library — rebuilding working OAuth teaches nothing.
+2. **Vault stays, gains a read path.** The four-stage pipeline and `harvest` command already handle raw→wiki synthesis (the write path). Retrofit: vault-root `CLAUDE.md` with conventions and navigation patterns, `index.md` in every folder, structure proposed by Claude after reading the vault. Don't cargo-cult the reference folder names — the map and index files are what matter. A clear map is a token-cost lever, not tidiness.
+3. **Etsy shop ops is the anchor domain** for the first workflow audit and skill family.
+4. **Loop architecture is boring on purpose.** No custom orchestration, no local-LLM routing. A loop = a schedule (launchd) firing headless `claude -p` with a skill, the vault as state. v1 of loop-engineering proved the concept; v2 deletes the machinery.
+5. **Dual-write rule (the integration contract).** Every loop writes prose to the vault (agent memory) *and* structured rows to Supabase (UI state): run id, cost, status, metrics, pending approvals. The dashboard reads Supabase only — it never parses markdown.
+6. **Stack:** Next.js + Supabase, deployed on Vercel. Loop execution stays local (Mac + launchd) in v1.
+7. **Cost ledger from day one.** Carried over from loop-engineering v1 — the one component that fully earned its keep.
+8. **L4 (distribution) is parked** for v1.
+
+## Model policy (Claude Code)
+
+Fable 5 consumes plan limits roughly 2× as fast as Opus 4.8, so spend it where ambiguity and architecture live and route grind work down. Pin the model explicitly in every scheduled command — a loop must never silently run at Fable burn rates.
+
+| Work | Model | Why |
+|---|---|---|
+| Architecture, audits, skill *design*, debugging weird failures | Fable 5 (`/model fable`) | Investigates before acting, verifies its own work; where the 2× cost pays for itself |
+| Everyday build sessions, skill *implementation* | Opus 4.8 (default) | One-shots well-scoped work at half the burn |
+| Mechanical execution, boilerplate, file grinds | Sonnet 5 | Routine work; load `fable-mode` skill to keep working discipline |
+| Nightly index-maintainer loop | Haiku 4.5 or Sonnet 5 | Mechanical; runs 365×/yr, cost dominates |
+| Weekly shop-performance-review loop | Opus 4.8 | Real judgment, but only 52×/yr |
+| Listing-pipeline loop | Sonnet 5 draft → human gate | Output is human-reviewed anyway |
+
+Effort stays at the default (`high`) for scheduled jobs; never stack `max`/`ultracode` effort on grind or loop work. `opusplan` is the built-in hybrid alias (Opus plans, Sonnet executes) if auto-switching is ever wanted mid-session.
+
+---
+
+## Phase 0 — Repo & ground rules (half a day)
+
+**Goal:** a clean home with the OS's own operating manual.
+
+- [ ] Create repo (`agentic-os` or similar) with `PLAN.md` (this file) at root.
+- [ ] Write root `CLAUDE.md`: naming conventions, directory layout, where outputs go, budget rules, the dual-write rule, the model policy table above.
+- [ ] Set up the cost ledger (append-only file or Supabase table; loops write to it).
+- [ ] Vendor Printify OAuth plumbing from `mockup-engine` into `lib/printify/`. Smoke-test with a dry run.
+- [ ] Install `workflow-audit` skill (personal scope: `~/.claude/skills/workflow-audit/` — it will be reused for other domains).
+
+**Done when:** a fresh Claude Code session in the repo can explain the OS's rules from `CLAUDE.md` alone, and a Printify dry-run passes.
+
+## Phase 1 — Workflow audit, Etsy anchor (2–3 days)
+
+**Goal:** a scored, evidence-based queue of what to codify — plus the vault retrofit.
+
+- [ ] Run the `workflow-audit` skill on the Etsy domain (all three passes: session mining of the last 10–20 sessions, brain-dump interview, calendar walk). Output: `workflows.md` at repo root.
+- [ ] Expected pipeline to be confirmed by evidence, not assumed: niche/breed research → design brief under Printify embroidery constraints → mockups → listing copy → publish → Pinterest → weekly performance review against the 30-day protocol.
+- [ ] Decide the shop-stats data source. Default for v1: weekly Etsy CSV export dropped into a watched folder. (Etsy API requires app approval — parked as an upgrade.)
+- [ ] Vault retrofit: have Claude read the vault and propose the structure; add vault-root `CLAUDE.md`; generate `index.md` per folder.
+
+**Done when:** `workflows.md` has a ranked queue of 3–5 candidates with validate-first steps, and Claude Code can answer "where do I find X in the vault?" by walking indexes instead of grepping blind.
+
+## Phase 2 — Skill family, rebuilt (1–2 weeks)
+
+**Goal:** a coherent set of Etsy skills with shared conventions and explicit I/O contracts, so loops can chain them.
+
+- [ ] For each queued candidate, follow validate-first: do the task manually once with Claude in a session, confirm the output, then convert that session into the skill.
+- [ ] Expected set (adjust to audit results): `niche-research`, `design-brief` (embroidery constraints codified as the governing standard), `mockup` (wraps `lib/printify/`), `listing-writer` v2, `shop-performance-review`.
+- [ ] Every skill logs each run to the vault — self-improving loops depend on reading prior iterations from the same state structure.
+- [ ] Retire the old `etsy-listing-writer` user skill once v2 works, so the two don't collide on triggering.
+
+**Done when:** each skill runs clean end-to-end from a one-line trigger, and a second skill can consume the first skill's output without manual glue.
+
+## Phase 3 — Automations → loops (1 week)
+
+**Goal:** the promotion path — skill → scheduled automation → self-improving loop — running unattended.
+
+- [ ] Runner pattern: launchd plists firing `claude -p "<task>" --model <pinned>` in the repo. Keep each job's prompt in a versioned file, not inline in the plist.
+- [ ] Loop 1 — **index-maintainer** (nightly, Haiku/Sonnet 5): regenerate stale `index.md` files; log run + cost.
+- [ ] Loop 2 — **shop-performance-review** (weekly, Opus 4.8): ingest the CSV drop → write review note to vault → flag decisions → metrics rows to Supabase.
+- [ ] Loop 3 — **listing-pipeline** (on demand → scheduled later, Sonnet 5): draft listing from a queued design → *human gate* → publish via Printify lib.
+- [ ] Enforce the dual-write rule in all three; verify rows land in Supabase and prose lands in the vault.
+
+**Done when:** all three loops have run unattended at least once, costs appear in the ledger, and the OS is fully usable from the terminal with no dashboard.
+
+## Phase 4 — Web dashboard (2–3 weeks)
+
+**Goal:** the L3 wrapper — visibility and control, not new capability.
+
+- [ ] Next.js + Supabase on Vercel. Design language: MainLoop OS process-table metaphor (already validated), or screenshot-a-UI-you-like as the brief. Use the `frontend-design` skill.
+- [ ] The architectural wrinkle: `claude -p` lives on the Mac, not Vercel. v1 runner = small local daemon polling a Supabase `jobs` table; dashboard buttons insert jobs.
+- [ ] v1 scope (ruthless): loop run history + status · cost ledger chart · Etsy KPIs from the weekly review · trigger buttons · **approval inbox** (the human gates surface here — this is the killer feature).
+- [ ] Nothing in the dashboard that isn't already in Supabase. If a widget needs new data, that's a loop change first.
+
+**Done when:** approving a queued listing from the dashboard publishes it, and a triggered run's cost shows in the chart.
+
+---
+
+## Out of scope for v1
+
+- L4 distribution (sharing the OS with others).
+- Etsy API integration (CSV drop suffices).
+- Mobile anything.
+- Migrating old loop-engineering runs/history — v1 archives read-only.
+
+## Failure modes
+
+1. **Dashboard-first.** The dashboard is smoke and mirrors without Phases 1–3 underneath. If tempted, re-read the 90% allocation.
+2. **Skipping validate-first.** Codifying unvalidated workflows bakes guesses into permanent instructions.
+3. **Loop cost creep.** A mispinned model or `max` effort in a nightly job compounds fast. The ledger exists to catch this in days, not months.
+4. **Vault rot.** If the index-maintainer loop dies silently, L2 degrades and every other run gets more expensive. Its own status belongs on the dashboard.
+
+## Open questions
+
+- Local runner shape for Phase 4: daemon polling Supabase vs. locally-run Next API route. Decide at Phase 4 start.
+- launchd vs. Claude Desktop routines for scheduling. v1 default: launchd (inspectable, versionable).
+- Whether `shop-performance-review` should propose 30-day-protocol adjustments or only report. v1 default: report + flag, human decides.
+
+## Pacing
+
+Phase 0 (0.5d) → Phase 1 (2–3d) → Phase 2 (1–2w) → Phase 3 (1w) → Phase 4 (2–3w). **Total: 6–8 weeks part-time**, alongside work, morning training, and the live 30-day Etsy protocol. Natural checkpoint after Phase 3: the OS works end-to-end from the terminal; everything after is upside.

@@ -1,0 +1,70 @@
+# CLAUDE.md — Agentic OS
+
+Operating manual for every Claude Code session in this repo. `PLAN.md` holds the build plan and current phase; this file holds the standing rules. **This file is canonical for operational rules** — if PLAN.md and CLAUDE.md ever disagree, this file wins and the discrepancy gets fixed.
+
+## What this repo is
+
+A personal agentic OS: codified skills and scheduled loops (L1) operating over an external Obsidian vault as memory (L2), surfaced later by a web dashboard (L3). Anchor domain for v1: Etsy shop operations (Low Effort Club Studio). The system's job is to run repeatable shop work unattended and put every decision that needs a human into one approval queue.
+
+## Prime rules
+
+1. **Dual-write.** Every loop writes prose to the vault (agent memory) *and* structured rows to Supabase (UI state): run id, cost, status, metrics, pending approvals. The dashboard reads Supabase only — it never parses markdown.
+2. **Validate-first.** No workflow becomes a skill until it has been done manually once in a live session with the output confirmed. Never auto-create skills from audits or run logs.
+3. **Close the loop.** Every scheduled run ends with a short self-evaluation appended to its vault note: did it succeed, what's reusable, what in the skill should change. Proposed skill edits go to the approval queue — they are never self-applied. *Why: self-improvement compounds, but only the human merges changes to standing instructions.*
+4. **Pin the model.** Every `claude -p` invocation pins `--model` explicitly. No scheduled job ever runs on an unpinned default.
+5. **Log the cost.** Every run appends to the ledger. A loop exceeding 2× its trailing-average token spend gets flagged and paused, not silently continued.
+6. **Human gates are hard gates.** Publishing to Etsy/Printify, spending money, or editing a skill file always requires explicit approval in v1.
+7. **Touch the vault only on defined paths.** Loops write inside their designated folder; nothing else in the vault is writable by automation.
+
+## Layout
+
+```
+.
+├── CLAUDE.md            # this file — standing rules (canonical)
+├── PLAN.md              # build plan, phases, status
+├── workflows.md         # Phase 1 audit output
+├── .claude/skills/      # project skills (the Etsy family lives here)
+├── lib/printify/        # vendored OAuth + API plumbing (ported — do not rewrite)
+├── loops/<name>/        # prompt.md · <name>.plist · README.md
+├── ledger/              # cost ledger (append-only)
+└── dashboard/           # Phase 4 Next.js app
+```
+
+The vault is **external** to this repo (path below). Cross-domain personal skills (e.g., `workflow-audit`) live in `~/.claude/skills/`, not here.
+
+## Paths & environment
+
+- `VAULT_PATH="/Users/chrispham/Desktop/Chris P HQ"` — always quote it, the path has spaces. (Verified 2026-07-09: inbox/projects/output/wiki pipeline + `harvest` skill present.)
+- Loop write root inside the vault: `$VAULT_PATH/aios/` (final substructure is decided in Phase 1's vault retrofit — do not invent folders before then)
+- Supabase project ref: **TODO after Phase 0 setup.** Tables: `runs`, `costs`, `metrics`, `jobs`, `approvals`
+
+## Naming
+
+- **Skills:** kebab-case, one skill = one job (`shop-performance-review`, `listing-writer`). Shared context (e.g., Printify embroidery constraints) goes in a reference file skills point to — not a second skill.
+- **Loops:** `loops/<name>/` containing `prompt.md` (the versioned prompt — never inline prompts in a plist), `com.chris.aios.<name>.plist`, and `README.md` stating cadence, pinned model, and budget.
+- **Loop-written vault notes:** `YYYY-MM-DD-<loop>.md` with frontmatter: `loop`, `run_id`, `model`, `tokens`, `outcome`.
+- **Supabase:** snake_case tables and columns.
+
+## Model policy (canonical copy)
+
+| Work | Model |
+|---|---|
+| Architecture, audits, skill design, weird failures | Fable 5 (`/model fable`) |
+| Everyday build sessions, skill implementation | Opus 4.8 |
+| Mechanical execution, boilerplate (load `fable-mode`) | Sonnet 5 |
+| Nightly `index-maintainer` loop | Haiku 4.5 or Sonnet 5 |
+| Weekly `shop-performance-review` loop | Opus 4.8 |
+| `listing-pipeline` drafts (human-gated) | Sonnet 5 |
+
+Effort stays at default (`high`). Never set `max`/`ultracode` effort in a scheduled job. Fable 5 burns limits ~2× Opus — spend it on ambiguity, not grind.
+
+## Session conduct
+
+- At session start, read PLAN.md's current phase. Work that phase unless told otherwise.
+- Prefer editing existing files over creating new ones. Keep any SKILL.md under ~500 lines.
+- Never fabricate shop data. If stats are missing, say so — the weekly CSV drop is the source of truth.
+- A decision that changes a standing rule gets written back into this file, dated, in the log below.
+
+## Decisions log
+
+- **2026-07-09** — File created. Rules 1–2 and 4–7 adopted from PLAN.md. Rule 3 (close the loop) added after reviewing Hermes Agent's post-run evaluation pattern; adopted with a human gate on skill edits.
