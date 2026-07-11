@@ -46,6 +46,14 @@ The CSV and Stats will never match line-for-line. Encode why:
 
 1. **Parse the CSV** → orders, item value, discounts, card fees, net collected,
    AOV, items, coupon usage, geography. A small Python pass is fine.
+   - **Per-product attribution:** the order CSV's `SKU` is a variant id. Map it via
+     the "Currently for Sale Listings" CSV (Download Data) — but that file's `SKU`
+     column is a **comma-separated list of every variant** for the listing, so
+     match by *membership in the split list*, not exact string equality (this is
+     easy to get wrong — validated 2026-07-11). Skip the literal `unavailable_sku`.
+     Gives units-sold per product, which is what cross-references against the
+     per-listing ad table (a top seller with poor ad ROAS = cap the ad, keep the
+     listing; the *ads* waste, not the product).
 2. **Read the Stats screenshot** → visits, conversion, favorites, follows, reviews,
    traffic trend shape.
 3. **Read the Ads screenshots** → overall spend + ROAS, and the per-listing table.
