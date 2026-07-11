@@ -24,6 +24,7 @@ A personal agentic OS: codified skills and scheduled loops (L1) operating over a
 ├── PLAN.md              # build plan, phases, status
 ├── workflows.md         # Phase 1 audit output
 ├── .claude/skills/      # project skills (the Etsy family lives here)
+├── references/          # shared context skills point to (not skills themselves)
 ├── lib/printify/        # vendored OAuth + API plumbing (ported — do not rewrite)
 ├── loops/<name>/        # prompt.md · <name>.plist · README.md
 ├── ledger/              # cost ledger (append-only)
@@ -68,3 +69,4 @@ Effort stays at default (`high`). Never set `max`/`ultracode` effort in a schedu
 ## Decisions log
 
 - **2026-07-09** — File created. Rules 1–2 and 4–7 adopted from PLAN.md. Rule 3 (close the loop) added after reviewing Hermes Agent's post-run evaluation pattern; adopted with a human gate on skill edits.
+- **2026-07-10** — Added `references/` to the layout: shared context files that skills point to (per the naming rule "shared context goes in a reference file, not a second skill"). First occupant: `printify-embroidery-catalog.md`, generated live via `lib/printify/embroidery_catalog.py`. First Phase-2 skill `niche-research` shipped from a validated live session.
