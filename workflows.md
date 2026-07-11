@@ -15,7 +15,7 @@
 | 1 | mockup-generation | Generate embroidery-first design, align on blank product mockups (Nano Banana/Firefly + Adobe Express), catch distorted renders by eye, iterate to 6 good mockups/listing | 5 | 5 | 2 | 50 |
 | 2 | design-brief-generation | Feed Alura keyword screenshots + embroidery-constraints PDF to Claude; get design direction + an image-gen prompt | 5 | 3 | 3 | 45 |
 | 3 | listing-publish | Generate title/description, pick 13 Alura-vetted keywords (≤20 chars each), set price, publish via Printify | 5 | 3 | 3 | 45 |
-| 4 | shop-performance-review | Weekly review of ad spend, sales, and (new) Pinterest traffic against the 30-day protocol | 4* | 3 | 3 | 36 |
+| 4 | shop-performance-review | Weekly review of sales, ad spend/ROAS, traffic, and integrated profit | 4* | 3 | 3 | 36 |
 | 5 | niche-research | Pick next breed/product via Alura (keyword volume, competition, conversion) cross-referenced against Printify's catalog | 4 | 4 | 2 | 32 |
 
 *F for shop-performance-review is the *intended* cadence from PLAN.md — in practice this currently runs at F0 (see Conflicts, below). Scored at the intended frequency because the gap itself is the finding.
