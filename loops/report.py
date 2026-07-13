@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""
+loops/report.py — the runner's deterministic bookkeeping brain.
+
+Called by run.sh; never by the LLM. Owns every Supabase write, the ledger
+append, cost parsing, dual-write verification, sidecar upload, and the cost
+guard. Python 3.9 stdlib only (urllib, json) — no SDK, no jq, no deps.
+
+Subcommands:
+  flush                              retry spooled Supabase rows
+  start   <loop> <run_id> <model> <triggered_by>
+  finish  <loop> <run_id> <model> <note_path> <result_json> <out_dir>
+  paused  <loop> <run_id> <model>
+
+Env (exported by run.sh): SUPABASE_URL, SUPABASE_SERVICE_KEY (optional — absent
+just means spool-and-continue), REPO.
+"""
+from __future__ import annotations
+import json, os, sys, urllib.request, urllib.error, urllib.parse
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+REPO = Path(os.environ.get("REPO", Path(__file__).resolve().parents[1]))
+LEDGER = REPO / "ledger" / "ledger.jsonl"
+SPOOL = REPO / "loops" / ".spool"
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
+SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+# --------------------------------------------------------------------------- #
+# Supabase (PostgREST) with offline spool
+# --------------------------------------------------------------------------- #
+
+def _spool(table: str, row: dict, method: str = "POST", match: dict | None = None):
+    SPOOL.mkdir(parents=True, exist_ok=True)
+    with (SPOOL / f"{table}.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"method": method, "match": match, "row": row}) + "\n")
+
+def _request(table: str, row: dict, method: str = "POST", match: dict | None = None) -> bool:
+    """One PostgREST call. Returns True on success; on any failure, spools + False."""
+    if not (SUPABASE_URL and SERVICE_KEY):
+        _spool(table, row, method, match)
+        return False
+    url = f"{SUPABASE_URL}/rest/v1/{table}"
+    if method == "PATCH" and match:
+        q = "&".join(f"{k}=eq.{urllib.parse.quote(str(v))}" for k, v in match.items())
+        url += f"?{q}"
+    body = json.dumps(row).encode("utf-8")
+    req = urllib.request.Request(url, data=body, method=method)
+    req.add_header("apikey", SERVICE_KEY)
+    req.add_header("Authorization", f"Bearer {SERVICE_KEY}")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Prefer", "return=minimal,resolution=merge-duplicates")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return 200 <= resp.status < 300
+    except Exception as exc:  # noqa: BLE001 — any failure spools, never crashes the loop
+        print(f"[report] {table} {method} failed ({exc}); spooled", file=sys.stderr)
+        _spool(table, row, method, match)
+        return False
+
+def cmd_flush():
+    if not SPOOL.exists():
+        return
+    for f in sorted(SPOOL.glob("*.jsonl")):
+        table = f.stem
+        lines = f.read_text(encoding="utf-8").splitlines()
+        f.unlink()  # re-spooled by _request on repeat failure
+        for line in lines:
+            if not line.strip():
+                continue
+            e = json.loads(line)
+            _request(table, e["row"], e.get("method", "POST"), e.get("match"))
+
+# --------------------------------------------------------------------------- #
+# Ledger (append-only, offline-safe source of truth for the cost guard)
+# --------------------------------------------------------------------------- #
+
+def _ledger_append(entry: dict):
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    with LEDGER.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry) + "\n")
+
+def _trailing_avg_cost(loop: str, n: int = 5) -> float | None:
+    """Trailing average of actual $ spend on prior ok runs. Cost — not raw token
+    counts, which cache reads inflate wildly — is the honest 'spend' measure."""
+    if not LEDGER.exists():
+        return None
+    costs = []
+    for line in LEDGER.read_text(encoding="utf-8").splitlines():
+        try:
+            e = json.loads(line)
+        except Exception:
+            continue
+        if e.get("loop") == loop and e.get("outcome") == "ok":
+            costs.append(e.get("cost_usd", 0) or 0)
+    costs = costs[-n:]
+    return sum(costs) / len(costs) if costs else None
+
+# --------------------------------------------------------------------------- #
+# Subcommands
+# --------------------------------------------------------------------------- #
+
+def cmd_start(loop, run_id, model, triggered_by):
+    _request("runs", {"run_id": run_id, "loop": loop, "model": model,
+                      "triggered_by": triggered_by, "started_at": _now()})
+
+def cmd_paused(loop, run_id, model):
+    _request("runs", {"run_id": run_id, "loop": loop, "model": model,
+                      "triggered_by": "scheduled", "started_at": _now(),
+                      "finished_at": _now(), "outcome": "paused",
+                      "tokens_in": 0, "tokens_out": 0, "cost_usd": 0,
+                      "summary": "skipped — loop is paused (.paused present)"})
+    _ledger_append({"ts": _now(), "run_id": run_id, "loop": loop, "model": model,
+                    "tokens_in": 0, "tokens_out": 0, "cost_usd": 0,
+                    "outcome": "paused", "notes": "paused"})
+
+def _upload_sidecar(out_dir: Path, name: str, table: str, run_id: str, loop: str):
+    f = out_dir / name
+    if not f.exists():
+        return 0
+    count = 0
+    for line in f.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        row.setdefault("run_id", run_id)
+        row.setdefault("loop", loop)
+        _request(table, row)
+        count += 1
+    return count
+
+def cmd_finish(loop, run_id, model, note_path, result_json, out_dir, started_epoch="0"):
+    note = Path(note_path)
+    out = Path(out_dir)
+    try:
+        started = float(started_epoch)
+    except (TypeError, ValueError):
+        started = 0.0
+    # parse claude -p --output-format json
+    try:
+        data = json.loads(Path(result_json).read_text(encoding="utf-8"))
+    except Exception as exc:
+        data = {"is_error": True, "result": f"unparseable result json: {exc}"}
+    usage = data.get("usage", {}) or {}
+    tin = (usage.get("input_tokens", 0) or 0) + (usage.get("cache_read_input_tokens", 0) or 0) \
+        + (usage.get("cache_creation_input_tokens", 0) or 0)
+    tout = usage.get("output_tokens", 0) or 0
+    cost = data.get("total_cost_usd", 0) or 0
+    dur = data.get("duration_ms", 0) or 0
+    claude_err = bool(data.get("is_error"))
+
+    # dual-write verification (Prime rule 1): the prose note must exist, be
+    # non-empty, AND be FRESH — modified after this run started. Freshness
+    # matters: a stale note from a prior run would otherwise pass while the LLM
+    # wrote its real note to some other (improvised) filename.
+    exists = note.exists() and note.stat().st_size > 0
+    fresh = exists and (started <= 0 or note.stat().st_mtime >= started - 2)
+    prose_ok = exists and fresh
+    if claude_err:
+        outcome, err = "error", str(data.get("result", ""))[:500]
+    elif not exists:
+        outcome, err = "error", f"dual-write failed: vault note missing/empty ({note})"
+    elif not fresh:
+        outcome, err = "error", f"dual-write failed: note not written this run ({note}); LLM wrote elsewhere?"
+    else:
+        outcome, err = "ok", None
+
+    # fill the note's `tokens: PENDING` frontmatter (LLM can't count its own tokens)
+    if prose_ok:
+        try:
+            txt = note.read_text(encoding="utf-8")
+            if "tokens: PENDING" in txt:
+                note.write_text(txt.replace("tokens: PENDING", f"tokens: {tin + tout}"), encoding="utf-8")
+        except Exception:
+            pass
+
+    vault_rel = str(note).replace(str(Path(os.environ.get("VAULT_PATH", ""))).rstrip("/") + "/", "") \
+        if os.environ.get("VAULT_PATH") else str(note)
+
+    _request("runs", {"finished_at": _now(), "outcome": outcome,
+                      "tokens_in": tin, "tokens_out": tout, "cost_usd": round(cost, 4),
+                      "duration_ms": dur, "vault_note": vault_rel, "error": err},
+             method="PATCH", match={"run_id": run_id})
+    _request("costs", {"ts": _now(), "run_id": run_id, "loop": loop, "model": model,
+                       "tokens_in": tin, "tokens_out": tout, "cost_usd": round(cost, 4),
+                       "outcome": outcome, "source": "loop"})
+
+    # cost guard baseline: trailing avg $ of PRIOR ok runs — computed BEFORE this
+    # run is appended, so a spike can't inflate its own baseline.
+    avg = _trailing_avg_cost(loop)
+
+    _ledger_append({"ts": _now(), "run_id": run_id, "loop": loop, "model": model,
+                    "tokens_in": tin, "tokens_out": tout, "cost_usd": round(cost, 4),
+                    "outcome": outcome, "notes": err or ""})
+
+    if outcome == "ok":
+        _upload_sidecar(out, "metrics.jsonl", "metrics", run_id, loop)
+        _upload_sidecar(out, "approvals.jsonl", "approvals", run_id, loop)
+
+    # cost guard (Prime rule 5): >2x trailing-average $ spend → pause + approval.
+    # $0.10 floor so trivial run-to-run noise can't pause a cheap loop.
+    if outcome == "ok" and avg and cost > 2 * avg and cost > 0.10:
+        (REPO / "loops" / loop / ".paused").write_text(
+            f"auto-paused {run_id}: ${cost:.4f} > 2x trailing avg ${avg:.4f}\n")
+        _request("approvals", {"run_id": run_id, "loop": loop, "kind": "cost_anomaly",
+                               "title": f"{loop} paused — cost spike (${cost:.4f} vs ~${avg:.4f} avg)",
+                               "payload": {"run_id": run_id, "cost_usd": round(cost, 4),
+                                           "trailing_avg_usd": round(avg, 4),
+                                           "tokens_in": tin, "tokens_out": tout},
+                               "status": "pending"})
+        print(f"[report] COST GUARD tripped for {loop}: ${cost:.4f} > 2x ${avg:.4f}; paused", file=sys.stderr)
+
+    print(f"[report] {run_id} {outcome} tokens={tin + tout} cost=${cost:.4f}")
+    return 0 if outcome == "ok" else 1
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit("usage: report.py <flush|start|finish|paused> ...")
+    cmd, a = sys.argv[1], sys.argv[2:]
+    cmd_flush()  # every invocation flushes the spool first
+    if cmd == "flush":
+        return 0
+    if cmd == "start":
+        cmd_start(*a[:4]); return 0
+    if cmd == "paused":
+        cmd_paused(*a[:3]); return 0
+    if cmd == "finish":
+        return cmd_finish(*a[:7])
+    sys.exit(f"unknown subcommand: {cmd}")
+
+if __name__ == "__main__":
+    sys.exit(main())

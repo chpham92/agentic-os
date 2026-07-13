@@ -60,10 +60,13 @@ dependency): `{{RUN_ID}}`, `{{NOTE_PATH}}`, `{{VAULT_PATH}}`, `{{OUT_DIR}}`,
    loop produced them (one JSON object per line, matching table columns; runner
    stamps `run_id`). This is how loop-specific structure (review KPIs, publish
    requests) reaches Supabase without the LLM touching the network.
-10. **Cost guard (Prime rule 5):** compare this run's tokens to the trailing
-    average of the last 5 `ok` runs (from ledger.jsonl — offline-safe). If >2×:
-    `touch .paused` + insert `approvals` row (`kind='cost_anomaly'`, payload =
-    the numbers). Flagged and paused, never silently continued.
+10. **Cost guard (Prime rule 5):** compare this run's **`cost_usd`** to the
+    trailing-average $ of the last 5 `ok` runs (from ledger.jsonl —
+    offline-safe). Cost, not raw tokens: cache-read tokens inflate the token
+    total wildly (one index-maintainer run logged 860k "tokens" for $0.15), so
+    dollars are the honest "spend" measure. If >2× **and** > $0.10 (a floor so
+    cheap-loop noise can't pause it): `touch .paused` + insert `approvals` row
+    (`kind='cost_anomaly'`). Flagged and paused, never silently continued.
 
 **Spool:** any failed Supabase POST appends the row to
 `loops/.spool/<table>.jsonl`; step 2 retries on every subsequent run. Loops
