@@ -62,15 +62,20 @@ PY
 ```
 (Dad hat 1729/pp99, verified: Dark Navy, Black, Khaki, Charcoal Grey.)
 
-## The 6-mockup coverage set
+## The 6-photo listing set
 
-Chris's balance — aim to cover all of it (library prompt in parens):
-1. Product, straight-on front (2), size sense
+A listing has ~6 photos, but only ~4 are *mockups* — the other two are utility
+**charts** Chris reuses across listings: a **color chart** (which is why the
+listing copy doesn't list colors) and a **size chart** (why the copy has no
+sizing text). So this skill produces ~4 mockups, not 6. Chris's balance for the
+4 (library prompt in parens):
+1. Product, straight-on front (2)
 2. Product at an angle (1 placement)
 3. Worn / lifestyle on a person (2)
-4. Flat lay with props (3)
-5. Multi-color — folded stack (4) or clothing rack (5)
-6. Thread-texture close-up (6)
+4. Flat lay with props (3) — or multi-color folded stack (4) / rack (5)
+
+Plus (reused assets, not generated fresh each time): **color chart + size chart**.
+A thread-texture close-up (6) is an optional swap-in.
 
 ## How to make each shot
 
