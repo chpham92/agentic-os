@@ -11,5 +11,11 @@ __pycache__/
 node_modules/
 .next/
 
+# loop runner artifacts (runtime state, never source)
+loops/*/logs/
+loops/*/out/
+loops/.spool/
+loops/*/.paused
+
 # macOS
 .DS_Store

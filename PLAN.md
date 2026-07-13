@@ -84,7 +84,12 @@ Effort stays at the default (`high`) for scheduled jobs; never stack `max`/`ultr
 
 **Goal:** the promotion path — skill → scheduled automation → self-improving loop — running unattended.
 
-- [ ] Runner pattern: launchd plists firing `claude -p "<task>" --model <pinned>` in the repo. Keep each job's prompt in a versioned file, not inline in the plist.
+**Model split for this phase (2026-07-12, from Chris's planning chat) — ⚠️ REMIND CHRIS TO SWITCH MODELS AT EACH TRANSITION, he asked not to be allowed to forget:**
+1. ✅ Schema + runner *architecture* → **Fable 5** (done 2026-07-12: Supabase project `your-project-ref` live with the five tables applied; runner contract in `loops/README.md`; schema contract in `supabase/README.md`).
+2. ⏭️ `run.sh`, plists, loop prompt files → **Opus 4.8** (mechanical, implement from `loops/README.md`).
+3. The loops themselves run on their own pinned models per the policy table (Haiku nightly / Opus weekly / Sonnet listing-pipeline) — pinned in `loops/<name>/model` files, so no session switching involved (Prime rule 4).
+
+- [ ] Runner pattern: launchd plists firing `claude -p "<task>" --model <pinned>` in the repo. Keep each job's prompt in a versioned file, not inline in the plist. *(Architecture designed + documented 2026-07-12 — `loops/README.md` is the implementation spec: runner owns all bookkeeping (LLM writes files only), sidecar JSONL for metrics/approvals, offline spool, `.paused` + cost-anomaly-as-approval for the 2× guard, deterministic NOTE_PATH with dual-write verification.)*
 - [ ] Loop 1 — **index-maintainer** (nightly, Haiku/Sonnet 5): regenerate stale `index.md` files; log run + cost.
 - [ ] Loop 2 — **shop-performance-review** (weekly, Opus 4.8): ingest the CSV drop → write review note to vault → flag decisions → metrics rows to Supabase.
 - [ ] Loop 3 — **listing-pipeline** (on demand → scheduled later, Sonnet 5): draft listing from a queued design → *human gate* → publish via Printify lib.

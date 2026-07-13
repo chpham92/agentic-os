@@ -37,7 +37,7 @@ The vault is **external** to this repo (path below). Cross-domain personal skill
 
 - `VAULT_PATH="/Users/chrispham/Desktop/Chris P HQ"` — always quote it, the path has spaces. (Verified 2026-07-09: inbox/projects/output/wiki pipeline + `harvest` skill present.)
 - Loop/skill write root inside the vault: `$VAULT_PATH/aios/`. **Substructure (resolved 2026-07-10):** one subfolder per writer, named for the skill or loop exactly — `$VAULT_PATH/aios/<name>/` (e.g. `aios/niche-research/`, `aios/shop-performance-review/`). Dated run notes inside: `YYYY-MM-DD-<desc>.md`. Each subfolder gets an `_index.md` per the vault's own convention. `aios/` is parallel to the inbox→wiki pipeline, not part of it — it holds machine-written OS output, not hand-captured knowledge. A writer creates its own subfolder on first run; don't pre-create empty ones. This is the *only* automation-writable path (Prime rule 7).
-- Supabase project ref: **TODO after Phase 0 setup.** Tables: `runs`, `costs`, `metrics`, `jobs`, `approvals`
+- Supabase project ref: **`your-project-ref`** (`https://your-project-ref.supabase.co`, us-west-1, free tier; created 2026-07-12). Tables: `runs`, `costs`, `metrics`, `jobs`, `approvals` — schema + dual-write contract in `supabase/README.md`. Service key lives in `~/.config/aios/env` (never in repo). The org's other Supabase project belongs to sc-program-generator — don't mix.
 
 ## Naming
 
