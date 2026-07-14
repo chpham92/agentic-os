@@ -2,10 +2,10 @@ You are the weekly **shop-performance-review** loop for the agentic OS. Invoke
 the `shop-performance-review` skill and produce this period's review.
 
 ## Inputs — the drop folder
-Read the most recent Etsy exports/screenshots from: `{{VAULT_PATH}}/../../Etsy`
-(i.e. `~/Desktop/Etsy/`) — the Orders CSV (`Orders CSV/`), the "Currently For
-Sale Listings" export, and any Stats/Ads screenshots Chris dropped there this
-week. Use the newest files whose dates cover the review window.
+Read the most recent Etsy exports/screenshots from: `/Users/chrispham/Desktop/Etsy/`
+— the Orders CSV (`Orders CSV/`), the "Currently For Sale Listings" export, and
+any Stats/Ads screenshots Chris dropped there this week. Use the newest files
+whose dates cover the review window.
 
 - If there is **no new data** since the last review in
   `{{VAULT_PATH}}/aios/shop-performance-review/`, do not fabricate anything —

@@ -89,13 +89,13 @@ Effort stays at the default (`high`) for scheduled jobs; never stack `max`/`ultr
 2. ⏭️ `run.sh`, plists, loop prompt files → **Opus 4.8** (mechanical, implement from `loops/README.md`).
 3. The loops themselves run on their own pinned models per the policy table (Haiku nightly / Opus weekly / Sonnet listing-pipeline) — pinned in `loops/<name>/model` files, so no session switching involved (Prime rule 4).
 
-- [ ] Runner pattern: launchd plists firing `claude -p "<task>" --model <pinned>` in the repo. Keep each job's prompt in a versioned file, not inline in the plist. *(Architecture designed + documented 2026-07-12 — `loops/README.md` is the implementation spec: runner owns all bookkeeping (LLM writes files only), sidecar JSONL for metrics/approvals, offline spool, `.paused` + cost-anomaly-as-approval for the 2× guard, deterministic NOTE_PATH with dual-write verification.)*
-- [ ] Loop 1 — **index-maintainer** (nightly, Haiku/Sonnet 5): regenerate stale `index.md` files; log run + cost.
-- [ ] Loop 2 — **shop-performance-review** (weekly, Opus 4.8): ingest the CSV drop → write review note to vault → flag decisions → metrics rows to Supabase.
-- [ ] Loop 3 — **listing-pipeline** (on demand → scheduled later, Sonnet 5): draft listing from a queued design → *human gate* → publish via Printify lib.
-- [ ] Enforce the dual-write rule in all three; verify rows land in Supabase and prose lands in the vault.
+- [x] Runner pattern: launchd plists firing `claude -p "<task>" --model <pinned>` in the repo. Keep each job's prompt in a versioned file, not inline in the plist. *(Designed 2026-07-12 (Fable), implemented + validated 2026-07-12 (Opus). `loops/run.sh` (bash orchestrator) + `loops/report.py` (python3 stdlib bookkeeping brain). Real index-maintainer runs against the live vault caught 4 bugs — SEQ, cost-guard-on-cache-inflated-tokens (→ cost_usd + $0.10 floor), a NameError, and a dual-write integrity hole (now verifies the note is FRESH, not just present). Prompts in versioned `prompt.md`, models in `model` files (Prime rule 4).)*
+- [x] Loop 1 — **index-maintainer** (nightly 02:30, Haiku): regenerate stale `_index.md` files; log run + cost. *(Built + validated live — its first real run even caught+removed a duplicate entry in `aios/_index.md`. Scoped to touch ONLY `_index.md` files. ~$0.11–0.15/run.)*
+- [~] Loop 2 — **shop-performance-review** (weekly Mon 07:00, Opus 4.8): ingest the CSV drop → write review note → flag decisions → metrics rows to Supabase. *(Built — wraps the validated skill, reads `~/Desktop/Etsy/` drop, emits metrics + approvals sidecars. Not yet live-run as a loop; the underlying skill was validated manually on June data.)*
+- [~] Loop 3 — **listing-pipeline** (on-demand, Sonnet 5): draft listing from a queued design → *human gate* → publish via Printify lib. *(Built — takes oldest `aios/_listing-queue/` item, drafts via listing-writer, writes a `publish_listing` approval, NEVER publishes (Prime rule 6). Live-run validation in progress on the husky hat.)*
+- [~] Enforce the dual-write rule in all three; verify rows land in Supabase and prose lands in the vault. *(Vault + ledger verified live. Supabase side is spooling offline because the service key isn't set yet — **pending Chris: copy service_role key into `~/.config/aios/env`**, then a `report.py flush` uploads the spool.)*
 
-**Done when:** all three loops have run unattended at least once, costs appear in the ledger, and the OS is fully usable from the terminal with no dashboard.
+**Done when:** all three loops have run unattended at least once, costs appear in the ledger, and the OS is fully usable from the terminal with no dashboard. *(index-maintainer ✅ live; listing-pipeline validating; shop-performance-review pending a live run. Ledger ✅. Then: install plists via `loops/install.sh`.)*
 
 ## Phase 4 — Web dashboard (2–3 weeks)
 
