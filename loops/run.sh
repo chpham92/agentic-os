@@ -12,6 +12,14 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 # secret env is optional — its absence just means report.py spools + continues
 [ -f "$HOME/.config/aios/env" ] && . "$HOME/.config/aios/env"
 
+# BILLING GUARD: loops must draw from the Max subscription, NOT the metered API
+# account (PLAN model policy assumes the plan). ANTHROPIC_API_KEY is exported in
+# ~/.bashrc (for the separate loop-engineering project) and would route claude -p
+# to pay-per-token billing. Unset it here so claude falls back to the logged-in
+# subscription (OAuth). If a loop ever legitimately needs the API key, scope it
+# to that loop, don't re-export it globally.
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+
 # Resolve the claude binary explicitly — launchd's login shell often lacks
 # ~/.local/bin on PATH, so `claude` alone would not be found.
 CLAUDE_BIN="${CLAUDE_BIN:-}"
