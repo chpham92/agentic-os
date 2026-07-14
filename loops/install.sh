@@ -12,6 +12,7 @@ for name in $SCHEDULED; do
   plist="$HERE/$name/com.chris.aios.$name.plist"
   dest="$LA/com.chris.aios.$name.plist"
   label="com.chris.aios.$name"
+  mkdir -p "$HERE/$name/logs"   # launchd's StandardOut/ErrPath dirs must pre-exist
   if [ "$ACTION" = "unload" ]; then
     launchctl unload "$dest" 2>/dev/null || true
     rm -f "$dest"
