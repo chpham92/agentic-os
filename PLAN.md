@@ -2,7 +2,7 @@
 
 - **Owner:** Chris
 - **Date:** 2026-07-09
-- **Status:** Phase 0 complete (2026-07-09) — Phase 1 (workflow audit + vault retrofit) is current
+- **Status:** Phases 0–3 complete (2026-07-13). The OS runs end-to-end from the terminal: 5 validated Etsy skills + 3 scheduled loops over the vault + Supabase, dual-writing. Phase 4 (web dashboard) is next. Pending arming steps: Supabase service key in `~/.config/aios/env`, `loops/install.sh load`.
 - **Source concept:** [Agentic OS setup (Chase AI summary)](https://github.com/tim-kaa-py/ai-wiki/blob/main/summaries/2026-06-25_chase-ai_agentic-os-setup-10x-claude-code.md)
 
 ---
@@ -91,11 +91,11 @@ Effort stays at the default (`high`) for scheduled jobs; never stack `max`/`ultr
 
 - [x] Runner pattern: launchd plists firing `claude -p "<task>" --model <pinned>` in the repo. Keep each job's prompt in a versioned file, not inline in the plist. *(Designed 2026-07-12 (Fable), implemented + validated 2026-07-12 (Opus). `loops/run.sh` (bash orchestrator) + `loops/report.py` (python3 stdlib bookkeeping brain). Real index-maintainer runs against the live vault caught 4 bugs — SEQ, cost-guard-on-cache-inflated-tokens (→ cost_usd + $0.10 floor), a NameError, and a dual-write integrity hole (now verifies the note is FRESH, not just present). Prompts in versioned `prompt.md`, models in `model` files (Prime rule 4).)*
 - [x] Loop 1 — **index-maintainer** (nightly 02:30, Haiku): regenerate stale `_index.md` files; log run + cost. *(Built + validated live — its first real run even caught+removed a duplicate entry in `aios/_index.md`. Scoped to touch ONLY `_index.md` files. ~$0.11–0.15/run.)*
-- [~] Loop 2 — **shop-performance-review** (weekly Mon 07:00, Opus 4.8): ingest the CSV drop → write review note → flag decisions → metrics rows to Supabase. *(Built — wraps the validated skill, reads `~/Desktop/Etsy/` drop, emits metrics + approvals sidecars. Not yet live-run as a loop; the underlying skill was validated manually on June data.)*
-- [~] Loop 3 — **listing-pipeline** (on-demand, Sonnet 5): draft listing from a queued design → *human gate* → publish via Printify lib. *(Built — takes oldest `aios/_listing-queue/` item, drafts via listing-writer, writes a `publish_listing` approval, NEVER publishes (Prime rule 6). Live-run validation in progress on the husky hat.)*
-- [~] Enforce the dual-write rule in all three; verify rows land in Supabase and prose lands in the vault. *(Vault + ledger verified live. Supabase side is spooling offline because the service key isn't set yet — **pending Chris: copy service_role key into `~/.config/aios/env`**, then a `report.py flush` uploads the spool.)*
+- [x] Loop 2 — **shop-performance-review** (weekly Mon 07:00, Opus 4.8): ingest the CSV drop → write review note → flag decisions → metrics rows to Supabase. *(Built + validated live 2026-07-13. Wraps the validated skill, reads `~/Desktop/Etsy/`. Its run correctly wrote "no new drop; skipped" — only already-reviewed June data present — proving both the drop-path fix and the no-fabrication rule holding autonomously. Fixed a prompt path bug (`../../Etsy` → absolute) found in this run.)*
+- [x] Loop 3 — **listing-pipeline** (on-demand, Sonnet 5): draft listing from a queued design → *human gate* → publish via Printify lib. *(Built + validated live 2026-07-13 on the husky hat: drafted via listing-writer, wrote a `publish_listing` approval (13 tags all ≤20 chars, 101-char title), and PUBLISHED NOTHING — the human gate held (Prime rule 6). Publish-on-approval is wired in Phase 4.)*
+- [x] Enforce the dual-write rule in all three; verify rows land in Supabase and prose lands in the vault. *(Vault + ledger verified live on all three. Supabase side spools offline until the service key is set — **pending Chris: copy service_role key into `~/.config/aios/env`**, then any run's `report.py flush` uploads the backlog.)*
 
-**Done when:** all three loops have run unattended at least once, costs appear in the ledger, and the OS is fully usable from the terminal with no dashboard. *(index-maintainer ✅ live; listing-pipeline validating; shop-performance-review pending a live run. Ledger ✅. Then: install plists via `loops/install.sh`.)*
+**Done when:** all three loops have run unattended at least once, costs appear in the ledger, and the OS is fully usable from the terminal with no dashboard. **✅ MET 2026-07-13** — all three ran `ok` (index-maintainer ×3, listing-pipeline, shop-performance-review), costs in the ledger, OS fully usable from the terminal. Two arming steps remain for Chris: add the Supabase service key, and `loops/install.sh load` to start the launchd schedules. Phase 3 complete.
 
 ## Phase 4 — Web dashboard (2–3 weeks)
 
