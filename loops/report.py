@@ -64,7 +64,12 @@ def _request(table: str, row: dict, method: str = "POST", match: dict | None = N
 def cmd_flush():
     if not SPOOL.exists():
         return
-    for f in sorted(SPOOL.glob("*.jsonl")):
+    # FK-dependency order: parents (runs, jobs) before children that reference
+    # them (costs, metrics, approvals all FK -> runs.run_id). Alphabetical order
+    # inserts children first and PostgREST returns 409 on the FK violation.
+    order = {"runs": 0, "jobs": 0, "costs": 1, "metrics": 1, "approvals": 1}
+    files = sorted(SPOOL.glob("*.jsonl"), key=lambda p: (order.get(p.stem, 2), p.stem))
+    for f in files:
         table = f.stem
         lines = f.read_text(encoding="utf-8").splitlines()
         f.unlink()  # re-spooled by _request on repeat failure
