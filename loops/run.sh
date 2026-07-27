@@ -5,7 +5,16 @@
 set -u
 
 NAME="${1:-}"
-[ -n "$NAME" ] || { echo "usage: run.sh <loop-name>" >&2; exit 2; }
+[ -n "$NAME" ] || { echo "usage: run.sh <loop-name> [triggered_by] [job_id]" >&2; exit 2; }
+# how this run was triggered (runs.triggered_by ∈ scheduled/manual/dashboard).
+# Default scheduled so existing plists (run.sh <name>) are unchanged; the Phase-4
+# poller passes `dashboard <job_id>` when a dashboard button queued the run.
+TRIGGERED_BY="${2:-scheduled}"
+JOB_ID="${3:-}"
+case "$TRIGGERED_BY" in
+  scheduled|manual|dashboard) ;;
+  *) echo "triggered_by must be scheduled|manual|dashboard, got: $TRIGGERED_BY" >&2; exit 2;;
+esac
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/env.sh"
@@ -70,7 +79,7 @@ open(dst, "w", encoding="utf-8").write(t)
 PY
 
 # --- record the start, then invoke Claude ---------------------------------
-python3 "$HERE/report.py" start "$NAME" "$RUN_ID" "$MODEL" scheduled
+python3 "$HERE/report.py" start "$NAME" "$RUN_ID" "$MODEL" "$TRIGGERED_BY" "$JOB_ID"
 START_TS="$(date +%s)"   # for the note-freshness dual-write check
 
 RESULT="$(mktemp)"
