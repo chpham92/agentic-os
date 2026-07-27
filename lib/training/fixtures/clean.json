@@ -1,0 +1,30 @@
+{
+  "overview": {"title": "Fixture: clean program", "weeks_total": 4, "days_per_week": 2,
+    "periodization_model": "block", "goal_summary": "synthetic regression fixture — no personal data"},
+  "safety_notes": [], "rationale": {},
+  "phases": [
+    {"name": "Phase 1", "weeks": "Weeks 1-4", "focus": "fixture", "progression": "n/a", "days": [
+      {"day_label": "Day 1", "emphasis": "lower", "blocks": [
+        {"exercise": "Trap bar squat (high handles)", "equipment": ["trap_bar"],
+         "movement_pattern": "trap_bar_squat", "sets": "4", "reps": "8",
+         "intensity": "RPE 7", "rest": "2 min", "notes": "safe variant per profile"},
+        {"exercise": "Dumbbell Romanian deadlift", "equipment": ["dumbbell"],
+         "movement_pattern": "romanian_deadlift", "sets": "3", "reps": "10",
+         "intensity": "RPE 7", "rest": "2 min", "notes": "moderate loads only"},
+        {"exercise": "Box jump (moderate box, step down)", "equipment": ["plyo_box"],
+         "movement_pattern": "plyo_bilateral_vertical", "sets": "4", "reps": "3",
+         "intensity": "extensive", "rest": "60s", "notes": "bilateral, step down"},
+        {"exercise": "Banded or slider leg curl", "sets": "3", "reps": "12-15",
+         "intensity": "RPE 9", "rest": "60s", "notes": "legacy block: alternates, any-of"}
+      ]},
+      {"day_label": "Day 2", "emphasis": "push", "blocks": [
+        {"exercise": "Barbell bench press", "equipment": ["barbell", "bench"],
+         "movement_pattern": "horizontal_press", "sets": "4", "reps": "8",
+         "intensity": "RPE 8", "rest": "3 min", "notes": ""},
+        {"exercise": "Half-kneeling landmine press", "sets": "4", "reps": "8 per side",
+         "intensity": "RPE 8", "rest": "2 min",
+         "notes": "legacy block: wedge the barbell in a rack corner or landmine attachment."}
+      ]}
+    ]}
+  ]
+}
