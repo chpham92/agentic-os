@@ -1,0 +1,696 @@
+/* =========================================================================
+   agentic OS dashboard — the MainLoop process-table aesthetic.
+   Dense, monospace, terminal-adjacent. Dark-first with a clean light variant.
+   ========================================================================= */
+
+:root {
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Fira Code", Menlo, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* dark (default) */
+  --bg: #0b0d10;
+  --bg-elev: #12151a;
+  --bg-row: #0f1216;
+  --bg-row-hover: #171b21;
+  --border: #232830;
+  --border-soft: #1a1e24;
+  --text: #e6e9ee;
+  --text-dim: #9aa4b2;
+  --text-faint: #626b78;
+  --accent: #5db0ff;
+  --accent-dim: #294056;
+
+  --ok: #4ade80;
+  --err: #f87171;
+  --run: #fbbf24;
+  --paused: #c084fc;
+  --idle: #626b78;
+
+  --radius: 8px;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.02), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f7f9;
+    --bg-elev: #ffffff;
+    --bg-row: #ffffff;
+    --bg-row-hover: #f0f3f7;
+    --border: #dde1e7;
+    --border-soft: #e9edf1;
+    --text: #131720;
+    --text-dim: #5a6472;
+    --text-faint: #99a2ad;
+    --accent: #0b6bd3;
+    --accent-dim: #cfe3fb;
+    --ok: #16a34a;
+    --err: #dc2626;
+    --run: #d97706;
+    --paused: #9333ea;
+    --idle: #99a2ad;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.06);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  padding: 0;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* ---- layout ---- */
+.shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 20px 64px;
+}
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap; /* narrow viewports: wrap rather than clip "sign out" */
+  gap: 4px;
+  padding: 12px 20px;
+  margin: 0 auto 28px;
+  max-width: 1120px;
+  border-bottom: 1px solid var(--border-soft);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(8px);
+}
+.brand {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  margin-right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.brand .pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 70%, transparent);
+  animation: pulse 2.4s infinite;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); }
+  70% { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.nav a.tab,
+.nav button.tab {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--text-dim);
+  padding: 6px 11px;
+  border-radius: 6px;
+  transition: background 0.12s, color 0.12s;
+  white-space: nowrap; /* never break "sign out" across lines */
+  flex-shrink: 0;
+}
+.nav a.tab:hover,
+.nav button.tab:hover {
+  background: var(--bg-row-hover);
+  color: var(--text);
+}
+.nav a.tab.active {
+  color: var(--text);
+  background: var(--accent-dim);
+}
+.nav .spacer {
+  flex: 1;
+}
+.nav .count {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--run);
+  border: 1px solid color-mix(in srgb, var(--run) 40%, transparent);
+  border-radius: 999px;
+  padding: 1px 8px;
+  margin-left: 4px;
+}
+
+/* ---- page header ---- */
+.page-head {
+  margin-bottom: 20px;
+}
+.page-head h1 {
+  font-size: 19px;
+}
+.page-head p {
+  margin: 4px 0 0;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+/* ---- card ---- */
+.card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  /* x-auto (not hidden): a wide table scrolls inside its own card instead of
+     clipping its right-hand columns off unreachably. The page body never
+     scrolls sideways. */
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.card + .card {
+  margin-top: 18px;
+}
+.card-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ---- table ---- */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+.table thead th {
+  text-align: left;
+  padding: 9px 16px;
+  color: var(--text-faint);
+  font-weight: 500;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border-soft);
+  white-space: nowrap;
+}
+.table tbody td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+}
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+.table tbody tr {
+  transition: background 0.1s;
+}
+.table tbody tr:hover {
+  background: var(--bg-row-hover);
+}
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.t-name {
+  color: var(--text);
+  font-weight: 600;
+}
+.t-sub {
+  color: var(--text-faint);
+  font-size: 11px;
+  font-family: var(--sans);
+}
+.t-dim {
+  color: var(--text-dim);
+}
+
+/* ---- status dot + badge ---- */
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: baseline;
+}
+.dot.ok { background: var(--ok); }
+.dot.err { background: var(--err); }
+.dot.run { background: var(--run); animation: blink 1s steps(2) infinite; }
+.dot.paused { background: var(--paused); }
+.dot.idle { background: var(--idle); }
+@keyframes blink { 50% { opacity: 0.35; } }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.badge.err { color: var(--err); border-color: color-mix(in srgb, var(--err) 35%, transparent); }
+.badge.run { color: var(--run); border-color: color-mix(in srgb, var(--run) 35%, transparent); }
+.badge.paused { color: var(--paused); border-color: color-mix(in srgb, var(--paused) 40%, transparent); }
+.badge.pending { color: var(--run); border-color: color-mix(in srgb, var(--run) 35%, transparent); }
+.badge.approved { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+.badge.actioned { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+.badge.rejected { color: var(--text-faint); }
+
+/* ---- buttons ---- */
+.btn {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-row);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--bg-row-hover);
+  border-color: var(--accent-dim);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn.accent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.btn.accent:hover {
+  filter: brightness(1.08);
+}
+.btn.ok {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+.btn.ok:hover { background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.btn.danger {
+  color: var(--err);
+  border-color: color-mix(in srgb, var(--err) 45%, transparent);
+}
+.btn.danger:hover { background: color-mix(in srgb, var(--err) 12%, transparent); }
+.btn.sm { padding: 4px 9px; font-size: 11px; }
+
+/* ---- misc ---- */
+.mono { font-family: var(--mono); }
+.dim { color: var(--text-dim); }
+.faint { color: var(--text-faint); }
+.right { text-align: right; }
+.stack { display: flex; flex-direction: column; gap: 2px; }
+.rowflex { display: flex; align-items: center; gap: 10px; }
+.wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--text-faint);
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+/* ---- stat tiles (costs / kpis) ---- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.tile {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.tile .label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+}
+.tile .value {
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 600;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.tile .value.sm { font-size: 18px; }
+
+/* ---- bar (daily cost) ---- */
+.bar-track {
+  height: 8px;
+  background: var(--bg-row);
+  border-radius: 999px;
+  overflow: hidden;
+  min-width: 60px;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+/* ---- login ---- */
+.login-wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.login-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 28px;
+}
+.login-card .brand {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.login-card .sub {
+  color: var(--text-dim);
+  font-size: 12.5px;
+  margin-bottom: 20px;
+}
+.field {
+  display: block;
+  margin-bottom: 12px;
+}
+.field label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 5px;
+}
+.input {
+  width: 100%;
+  padding: 9px 11px;
+  background: var(--bg-row);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.err-msg {
+  color: var(--err);
+  font-family: var(--mono);
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+.note-input {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  background: var(--bg-row);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  resize: vertical;
+}
+
+/* =========================================================================
+   J1 — dark-glass "command center" skin (2026-07-17)
+   Additive layer over the process-table base above. Adds glass elevation,
+   glowing status pills, an ambient backdrop, and styles for the Agent Log
+   live feed + the shared notification-card template. Tokens here only EXTEND
+   the set at the top of this file; the process-table IA is unchanged — this
+   is a skin, not a new information architecture.
+   ========================================================================= */
+
+:root {
+  /* glass surfaces */
+  --glass: color-mix(in srgb, var(--bg-elev) 64%, transparent);
+  --glass-strong: color-mix(in srgb, var(--bg-elev) 82%, transparent);
+  --glass-brd: color-mix(in srgb, #ffffff 9%, var(--border));
+  --glass-blur: 14px;
+  /* top inner highlight that reads as "glass" lit from above */
+  --glass-sheen: inset 0 1px 0 color-mix(in srgb, #ffffff 7%, transparent);
+  /* ambient wash painted behind everything (command-center depth) */
+  --wash-1: color-mix(in srgb, var(--accent) 10%, transparent);
+  --wash-2: color-mix(in srgb, var(--paused) 8%, transparent);
+  /* status glows — shared by pills, dots, feed icons, notification card */
+  --glow-ok: color-mix(in srgb, var(--ok) 55%, transparent);
+  --glow-err: color-mix(in srgb, var(--err) 60%, transparent);
+  --glow-run: color-mix(in srgb, var(--run) 60%, transparent);
+  --glow-paused: color-mix(in srgb, var(--paused) 55%, transparent);
+  --glow-accent: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --glass: color-mix(in srgb, #ffffff 68%, transparent);
+    --glass-strong: color-mix(in srgb, #ffffff 88%, transparent);
+    --glass-brd: color-mix(in srgb, #0b1220 10%, var(--border));
+    --glass-sheen: inset 0 1px 0 color-mix(in srgb, #ffffff 70%, transparent);
+    --wash-1: color-mix(in srgb, var(--accent) 8%, transparent);
+    --wash-2: color-mix(in srgb, var(--paused) 6%, transparent);
+  }
+}
+
+/* ---- ambient backdrop ---- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 620px at 12% -10%, var(--wash-1), transparent 60%),
+    radial-gradient(920px 560px at 100% 0%, var(--wash-2), transparent 55%);
+}
+
+/* ---- glass elevation on the panels ---- */
+.nav {
+  background: color-mix(in srgb, var(--bg) 68%, transparent);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
+  border-bottom: 1px solid var(--glass-brd);
+}
+.card,
+.tile {
+  background: var(--glass);
+  border-color: var(--glass-brd);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+  box-shadow: var(--glass-sheen), var(--shadow);
+}
+.card-head {
+  border-bottom-color: var(--glass-brd);
+}
+
+/* ---- page intro kicker (command-center eyebrow) ---- */
+.kicker {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 0 0 14px var(--glow-accent);
+  margin-bottom: 8px;
+}
+
+/* ---- glowing status pills + dots ---- */
+.badge {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.badge.ok { box-shadow: 0 0 14px -4px var(--glow-ok); }
+.badge.err { box-shadow: 0 0 14px -4px var(--glow-err); }
+.badge.run,
+.badge.pending { box-shadow: 0 0 14px -4px var(--glow-run); }
+.badge.paused { box-shadow: 0 0 14px -4px var(--glow-paused); }
+.badge.approved { box-shadow: 0 0 14px -4px var(--glow-accent); }
+.badge.actioned { box-shadow: 0 0 14px -4px var(--glow-ok); }
+
+.dot.ok { box-shadow: 0 0 8px var(--glow-ok); }
+.dot.err { box-shadow: 0 0 8px var(--glow-err); }
+.dot.run { box-shadow: 0 0 9px var(--glow-run); }
+.dot.paused { box-shadow: 0 0 8px var(--glow-paused); }
+
+/* ---- Agent Log (live activity feed) — the one new IA piece from J1 ---- */
+.feed {
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.feed-row {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  gap: 10px;
+  align-items: baseline;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+}
+.feed-row:last-child { border-bottom: none; }
+a.feed-row { transition: background 0.1s; }
+a.feed-row:hover { background: var(--bg-row-hover); }
+.feed-ic {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 4px;
+  background: var(--idle);
+  align-self: start;
+}
+.feed-ic.ok { background: var(--ok); box-shadow: 0 0 8px var(--glow-ok); }
+.feed-ic.err { background: var(--err); box-shadow: 0 0 8px var(--glow-err); }
+.feed-ic.run { background: var(--run); box-shadow: 0 0 9px var(--glow-run); animation: blink 1s steps(2) infinite; }
+.feed-ic.paused { background: var(--paused); box-shadow: 0 0 8px var(--glow-paused); }
+.feed-ic.accent { background: var(--accent); box-shadow: 0 0 8px var(--glow-accent); }
+.feed-main { min-width: 0; }
+.feed-loop { color: var(--text); font-weight: 600; }
+.feed-msg { color: var(--text-dim); }
+.feed-msg .sep { color: var(--text-faint); margin: 0 6px; }
+.feed-time { color: var(--text-faint); font-size: 11px; white-space: nowrap; }
+.feed-src {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-left: 6px;
+}
+@keyframes feed-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: none; }
+}
+.feed-row.fresh { animation: feed-in 260ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .feed-row.fresh { animation: none; }
+  .dot.run,
+  .feed-ic.run { animation: none; }
+}
+
+/* ---- notification-card template (shared tokens; J0 channel not yet wired) ---- */
+.ncard {
+  max-width: 380px;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-brd);
+  border-radius: 14px;
+  box-shadow: var(--glass-sheen), var(--shadow);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+  overflow: hidden;
+}
+.ncard-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 0;
+}
+.ncard-brand {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ncard-brand .pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--run); /* flagged/waiting = amber, the J0 notify trigger */
+}
+.ncard-brand .pulse.err { background: var(--err); }
+.ncard-brand .pulse.ok { background: var(--ok); }
+.ncard-time {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.ncard-body { padding: 8px 14px 4px; }
+.ncard-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.ncard-line {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+}
+.ncard-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 12px;
+}
+.ncard-cta {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 6px;
+  padding: 5px 10px;
+  box-shadow: 0 0 14px -6px var(--glow-accent);
+}
+.ncard-meta {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ncard-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
