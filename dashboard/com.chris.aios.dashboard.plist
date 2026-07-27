@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.chris.aios.dashboard</string>
+  <!-- Serves the PRODUCTION build (npm run build, done by install.sh) on
+       localhost:3001. Local-only by design: never deployed, no public URL.
+       --hostname 127.0.0.1 is LOAD-BEARING: `next start` binds 0.0.0.0 by
+       default, which would expose the dashboard to everyone on the current
+       network (café wifi included). Loopback only — this Mac, nothing else. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-lc</string>
+    <string>cd /Users/chrispham/Projects/agentic-os/dashboard &amp;&amp; exec npm start -- --port 3001 --hostname 127.0.0.1</string>
+  </array>
+  <!-- always-on service: restart if it ever dies, but throttle so a broken
+       build can't spin launchd in a tight loop -->
+  <key>KeepAlive</key>
+  <true/>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/chrispham/Projects/agentic-os/dashboard/logs/launchd.out</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/chrispham/Projects/agentic-os/dashboard/logs/launchd.err</string>
+</dict>
+</plist>
