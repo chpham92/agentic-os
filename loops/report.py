@@ -26,6 +26,23 @@ SPOOL = REPO / "loops" / ".spool"
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_KEY", "")
 
+# J0 notification channel (loops/notify.py). Best-effort and firewalled: a
+# notification failure — or notify.py being absent entirely — must never affect
+# bookkeeping. So the import and every call is wrapped; report.py owns the DB
+# row (durable), notify is only the unprompted ping on top of it.
+try:
+    import notify as _notify
+except Exception:  # noqa: BLE001
+    _notify = None
+
+def _notify_safe(status: str, loop, title: str, href: str = "/"):
+    if _notify is None:
+        return
+    try:
+        _notify.send(status, loop, title, href)
+    except Exception as exc:  # noqa: BLE001 — never let a ping break the run record
+        print(f"[report] notify failed ({exc})", file=sys.stderr)
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -108,9 +125,12 @@ def _trailing_avg_cost(loop: str, n: int = 5) -> float | None:
 # Subcommands
 # --------------------------------------------------------------------------- #
 
-def cmd_start(loop, run_id, model, triggered_by):
-    _request("runs", {"run_id": run_id, "loop": loop, "model": model,
-                      "triggered_by": triggered_by, "started_at": _now()})
+def cmd_start(loop, run_id, model, triggered_by, job_id=""):
+    row = {"run_id": run_id, "loop": loop, "model": model,
+           "triggered_by": triggered_by, "started_at": _now()}
+    if job_id:  # dashboard-triggered runs link back to their jobs row (uuid FK);
+        row["job_id"] = job_id  # omit when empty — the column is a uuid, not ''
+    _request("runs", row)
 
 def cmd_paused(loop, run_id, model):
     _request("runs", {"run_id": run_id, "loop": loop, "model": model,
@@ -123,10 +143,12 @@ def cmd_paused(loop, run_id, model):
                     "outcome": "paused", "notes": "paused"})
 
 def _upload_sidecar(out_dir: Path, name: str, table: str, run_id: str, loop: str):
+    """Upload a sidecar's rows; return the list of rows (callers use it to notify
+    on approval rows — the count is just len())."""
     f = out_dir / name
     if not f.exists():
-        return 0
-    count = 0
+        return []
+    rows = []
     for line in f.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
@@ -134,8 +156,8 @@ def _upload_sidecar(out_dir: Path, name: str, table: str, run_id: str, loop: str
         row.setdefault("run_id", run_id)
         row.setdefault("loop", loop)
         _request(table, row)
-        count += 1
-    return count
+        rows.append(row)
+    return rows
 
 def cmd_finish(loop, run_id, model, note_path, result_json, out_dir, started_epoch="0"):
     note = Path(note_path)
@@ -203,7 +225,17 @@ def cmd_finish(loop, run_id, model, note_path, result_json, out_dir, started_epo
 
     if outcome == "ok":
         _upload_sidecar(out, "metrics.jsonl", "metrics", run_id, loop)
-        _upload_sidecar(out, "approvals.jsonl", "approvals", run_id, loop)
+        # Each uploaded approval is a human gate → a J0 flagged notification.
+        # The row's own `title` is the one-liner; if its payload carries a price
+        # we append it (decision C: a publish push should carry the number you'd
+        # act on). Defensive on payload keys — missing just means title-only.
+        for r in _upload_sidecar(out, "approvals.jsonl", "approvals", run_id, loop):
+            payload = r.get("payload") or {}
+            price = payload.get("price_usd") or payload.get("price")
+            title = r.get("title", "approval needed")
+            if price:
+                title = f"{title} · ${price}"
+            _notify_safe("flagged", r.get("loop", loop), title, "/approvals")
 
     # cost guard (Prime rule 5): >2x trailing-average $ spend → pause + approval.
     # $0.10 floor so trivial run-to-run noise can't pause a cheap loop.
@@ -217,6 +249,15 @@ def cmd_finish(loop, run_id, model, note_path, result_json, out_dir, started_epo
                                            "tokens_in": tin, "tokens_out": tout},
                                "status": "pending"})
         print(f"[report] COST GUARD tripped for {loop}: ${cost:.4f} > 2x ${avg:.4f}; paused", file=sys.stderr)
+        _notify_safe("paused", loop,
+                     f"Cost spike (${cost:.4f} vs ~${avg:.4f} avg) — paused, resume?",
+                     "/approvals")
+
+    # A failed run is the other J0 trigger — a silent 3-day failure is exactly
+    # the gap this channel closes. The DB row + ledger are written above, so the
+    # /runs link resolves to a real record.
+    if outcome == "error":
+        _notify_safe("error", loop, (err or "run failed")[:160], "/runs")
 
     print(f"[report] {run_id} {outcome} tokens={tin + tout} cost=${cost:.4f}")
     return 0 if outcome == "ok" else 1
@@ -229,7 +270,7 @@ def main():
     if cmd == "flush":
         return 0
     if cmd == "start":
-        cmd_start(*a[:4]); return 0
+        cmd_start(*a[:5]); return 0
     if cmd == "paused":
         cmd_paused(*a[:3]); return 0
     if cmd == "finish":
