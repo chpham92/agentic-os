@@ -2,7 +2,7 @@
 
 - **Owner:** Chris
 - **Date:** 2026-07-09
-- **Status:** Phases 0–3 complete (2026-07-13). The OS runs end-to-end from the terminal: 5 validated Etsy skills + 3 scheduled loops over the vault + Supabase, dual-writing. Phase 4 (web dashboard) is next. Pending arming steps: Supabase service key in `~/.config/aios/env`, `loops/install.sh load`.
+- **Status:** Phases 0–3 complete (2026-07-13). The OS runs end-to-end from the terminal: 5 validated Etsy skills + 3 scheduled loops over the vault + Supabase, dual-writing (service key set, dual-write verified live). Phase 4 architecture designed 2026-07-13 (Fable) — contract in `dashboard/README.md`; implementation next (Opus 4.8). Pending arming step: `loops/install.sh load` (Chris running manual for now).
 - **Source concept:** [Agentic OS setup (Chase AI summary)](https://github.com/tim-kaa-py/ai-wiki/blob/main/summaries/2026-06-25_chase-ai_agentic-os-setup-10x-claude-code.md)
 
 ---
@@ -101,10 +101,22 @@ Effort stays at the default (`high`) for scheduled jobs; never stack `max`/`ultr
 
 **Goal:** the L3 wrapper — visibility and control, not new capability.
 
-- [ ] Next.js + Supabase on Vercel. Design language: MainLoop OS process-table metaphor (already validated), or screenshot-a-UI-you-like as the brief. Use the `frontend-design` skill.
-- [ ] The architectural wrinkle: `claude -p` lives on the Mac, not Vercel. v1 runner = small local daemon polling a Supabase `jobs` table; dashboard buttons insert jobs.
-- [ ] v1 scope (ruthless): loop run history + status · cost ledger chart · Etsy KPIs from the weekly review · trigger buttons · **approval inbox** (the human gates surface here — this is the killer feature).
-- [ ] Nothing in the dashboard that isn't already in Supabase. If a widget needs new data, that's a loop change first.
+**Model split for this phase (same pattern as Phase 3) — ⚠️ REMIND CHRIS TO SWITCH MODELS AT EACH TRANSITION, he asked not to be allowed to forget:**
+1. ✅ Architecture → **Fable 5** (done 2026-07-13: full contract in `dashboard/README.md` — poller shape, migration 0002 policy spec, page map, build order).
+2. ⏭️ Implementation (migration 0002, `poller.py`, `run.sh` args, Next.js scaffold + pages, Vercel deploy) → **Opus 4.8**, working from `dashboard/README.md`. UI grind can drop to Sonnet 5 with `fable-mode` loaded.
+
+- [x] ~~Design language decision~~ + architecture: MainLoop OS process-table metaphor (Chris chose 2026-07-13); Next.js + Supabase on Vercel; `frontend-design` skill for the UI. *(Contract: `dashboard/README.md`.)*
+- [x] The architectural wrinkle resolved: `claude -p` lives on the Mac, not Vercel → **launchd-interval poller** (`loops/poller.py`, 60s tick, `--once` for manual mode), NOT a resident daemon or local API route. Dashboard buttons insert `jobs`; poller claims via `claim_next_job()` and actions approved approvals. Dashboard and Mac never talk directly — Supabase is the sole rendezvous.
+- [x] Migration 0002: narrow RLS policies + `decide_approval()` RPC + revoke `claim_next_job()` from client roles. *(Applied 2026-07-13; advisor-clean except the by-design "authenticated can call decide_approval" WARN. Also caught: Supabase default-privileges auto-grants anon EXECUTE, so `revoke from public` needed an explicit anon revoke too.)* **Chris still to do:** create the single Auth user + disable signups (Authentication → Providers/settings) — account creation stays on his side.
+- [x] `loops/poller.py` + `com.chris.aios.poller.plist` (60s StartInterval; installed by `install.sh`) + `run.sh <loop> [triggered_by] [job_id]`. **Jobs path verified live end-to-end** (dashboard job → claim RPC → run.sh → dual-write trace with `triggered_by=dashboard`).
+- [x] `publish_listing` action — **validate-first manual publish done 2026-07-14** (husky dad hat → Etsy 4538085504, $34.99), then codified as `loops/publish_listing.py` + wired into the poller. It caught a live-shop bug the design never anticipated: `publish.json` pushes the *Printify product*, not the approval payload, and the two were unsynced — a spec-built action would have published "…(DRAFT v2 — scale 0.45)" at $47.71 with 3 tags. Note this path does NOT use `lib/printify` (that library creates *new* products + standalone Etsy drafts; the real flow updates an existing draft and publishes via Printify's native Etsy link). Details: CLAUDE.md 2026-07-14.
+- [x] v1 scope built: `/` process table + trigger buttons · `/approvals` inbox · `/runs` history · `/costs` chart · `/kpis`. Next.js App Router + `@supabase/ssr`, single-user auth middleware, process-table aesthetic. `next build` green; login + middleware-guard verified in-browser. *(Authenticated-page visual QA pending the Auth user.)*
+- [x] Nothing in the dashboard that isn't already in Supabase — every page reads the five tables only.
+- [x] ~~**Deploy:** Vercel~~ — **dropped 2026-07-14, deliberately.** The dashboard is local-only: `com.chris.aios.dashboard` (launchd, KeepAlive) serving the production build at http://localhost:3001, bound to `127.0.0.1`. Vercel only bought access from away-from-the-Mac (the poller has to be local anyway); Chris doesn't want that, so it was public surface for zero gain. Auth+RLS stay — they protect the internet-facing Supabase API, not the UI. See CLAUDE.md 2026-07-14.
+- [x] **Done-when trace #2 verified live 2026-07-14:** clicked ▸ run in the dashboard → RLS-checked `jobs` insert → poller claimed via RPC → `run.sh` → `2026-07-14-index-maintainer-01` `ok` $0.1163 in 80s → cost visible on `/costs`. The full loop, browser click to `claude -p` to ledger.
+- [x] **Done-when trace #1 — met 2026-07-14** (manually, as validate-first requires): husky hat approved → published → Etsy listing 4538085504 live → approval `actioned`. The poller now performs this same sequence automatically for the *next* listing; the guards are unit-tested and the idempotency check was verified live against the published hat (refused to double-publish).
+
+**✅ Phase 4 complete 2026-07-14.** Both done-when traces met. The OS runs end-to-end: local dashboard → Supabase → poller → loops → vault + ledger, with the human gate holding on the one action that touches the live shop.
 
 **Done when:** approving a queued listing from the dashboard publishes it, and a triggered run's cost shows in the chart.
 
@@ -126,7 +138,7 @@ Effort stays at the default (`high`) for scheduled jobs; never stack `max`/`ultr
 
 ## Open questions
 
-- Local runner shape for Phase 4: daemon polling Supabase vs. locally-run Next API route. Decide at Phase 4 start.
+- ~~Local runner shape for Phase 4: daemon polling Supabase vs. locally-run Next API route.~~ Resolved 2026-07-13 (Phase 4 architecture session): launchd-interval poller (`loops/poller.py`) — launchd's per-label serialization gives overlap protection free, a crash self-heals next tick, and `--once` fits the manual period. The Next-API-route option was rejected for putting Etsy publishing inside the UI layer. See `dashboard/README.md`.
 - launchd vs. Claude Desktop routines for scheduling. v1 default: launchd (inspectable, versionable).
 - ~~Whether `shop-performance-review` should propose 30-day-protocol adjustments or only report.~~ Resolved 2026-07-11: the "30-day protocol" was a phantom (struck). The review reports KPIs + integrated profit and flags decisions; the human decides. No mythical protocol to measure against.
 
