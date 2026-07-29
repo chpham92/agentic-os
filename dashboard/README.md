@@ -115,6 +115,36 @@ already validated). Build the UI with the `frontend-design` skill.
 | `/costs` | daily spend by loop + trailing averages (the cost guard's own view) |
 | `/kpis` | long-format `metrics` charted per metric; per-listing ROAS table (`scope='listing'`) |
 
+## Running it locally — read before `npm run dev`
+
+The launchd service (`com.chris.aios.dashboard`) runs **`next start`**, which
+serves a *prebuilt* bundle from `.next/`. `next dev` writes to that **same
+`.next/` directory**. So starting a dev server against this repo silently
+clobbers the build the always-on service depends on.
+
+Two things bite, and both did (2026-07-29):
+
+1. **The service keeps serving stale code, then can't restart.** The running
+   process holds its build in memory, so `:3001` looks fine — but `.next/BUILD_ID`
+   is gone, and `next start` requires it. With `KeepAlive` in the plist, the next
+   reboot or crash is a restart loop, not a recovery. A dev server left running
+   on 2026-07-17 meant `:3001` served pre-J1 code for 11 days while looking healthy.
+2. **`next dev` binds `0.0.0.0`.** That re-opens exactly the LAN exposure the
+   `--hostname 127.0.0.1` flag was added to close (see CLAUDE.md, 2026-07-14).
+   Auth still gates it, but that's defence-in-depth holding, not the design.
+
+**After any `npm run dev` session:**
+
+```bash
+# stop the dev server, then restore the production build the service needs
+npm run build
+~/Projects/agentic-os/loops/install.sh unload dashboard
+~/Projects/agentic-os/loops/install.sh load dashboard
+```
+
+Verify with: `test -f .next/BUILD_ID && echo ok`, and confirm the LAN IP refuses
+on 3001 (`curl -m 5 http://$(ipconfig getifaddr en0):3001/` should return nothing).
+
 ## Done-when trace (PLAN Phase 4 exit criteria)
 
 - Approve husky hat on `/approvals` → `decide_approval` → poller publishes via
