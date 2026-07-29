@@ -84,7 +84,7 @@ free 1024 draft teaches in seconds.
 ### Pulling offered colors
 
 ```
-set -a; source ~/Desktop/mockup-engine/.env; set +a
+set -a; source ~/.config/aios/env; set +a
 PYTHONPATH=~/Projects/agentic-os uv run --with httpx python - <<'PY'
 import asyncio, os
 from lib.printify.printify_client import PrintifyClient

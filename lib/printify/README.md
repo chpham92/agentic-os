@@ -18,12 +18,23 @@ Ported verbatim from `~/Desktop/mockup-engine` on 2026-07-09. **Do not rewrite**
 - `PRINTIFY_API_TOKEN`, `PRINTIFY_SHOP_ID` — Printify PAT (printify.com → My Profile → Connections)
 - `ETSY_API_KEY`, `ETSY_OAUTH_TOKEN`, `ETSY_SHOP_ID` — Etsy v3; token from `etsy_oauth.py` (~1 h lifetime, refresh token is long-lived)
 
-Current source of truth: `~/Desktop/mockup-engine/.env` (gitignored there and here).
+Current source of truth: **`~/.config/aios/env`** (chmod 600, outside the repo).
+
+> **Never source `~/Desktop/mockup-engine/.env`.** It was the original home of these
+> credentials, but it *also* carries an `ANTHROPIC_API_KEY` — sourcing it exports that
+> key into the shell and routes any `claude -p` run to metered API billing instead of
+> the subscription. That is the 2026-07-13 billing incident; see CLAUDE.md.
+
+**Not yet migrated:** `~/.config/aios/env` currently holds `PRINTIFY_API_TOKEN` and
+`PRINTIFY_SHOP_ID` only. The `ETSY_*` values still live in the old file, so the smoke
+test below runs its offline checks and the live Printify shops call, then **skips the
+Etsy live check** until you copy `ETSY_API_KEY`, `ETSY_OAUTH_TOKEN`, and `ETSY_SHOP_ID`
+across (`chmod 600`, same as the rest). Copy them — do not source the old file to get them.
 
 ## Smoke test
 
 ```sh
-set -a; source ~/Desktop/mockup-engine/.env; set +a
+set -a; source ~/.config/aios/env; set +a
 uv run --with httpx python -m lib.printify.dry_run
 ```
 

@@ -23,7 +23,7 @@ blueprints go untried. This skill forces the two axes to cross:
   `references/printify-embroidery-catalog.md` (56 blueprints as of 2026-07-10).
   Regenerate it if stale — never cite the catalog from memory:
   ```
-  set -a; source ~/Desktop/mockup-engine/.env; set +a
+  set -a; source ~/.config/aios/env; set +a
   PYTHONPATH=~/Projects/agentic-os uv run --with httpx \
       python -m lib.printify.embroidery_catalog \
       -o references/printify-embroidery-catalog.md

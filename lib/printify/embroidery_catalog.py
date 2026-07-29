@@ -10,7 +10,7 @@ enforces: cross demand data against the LIVE catalog, never from memory — the
 catalog grows over time (57 embroidery blueprints as of 2026-07-10, up from the
 handful the shop actually uses). Regenerate the snapshot when it feels stale:
 
-    set -a; source ~/Desktop/mockup-engine/.env; set +a
+    set -a; source ~/.config/aios/env; set +a
     PYTHONPATH=~/Projects/agentic-os uv run --with httpx \
         python -m lib.printify.embroidery_catalog \
         -o references/printify-embroidery-catalog.md
