@@ -46,9 +46,9 @@ Effort stays at the default (`high`) for scheduled jobs; never stack `max`/`ultr
 **Goal:** a clean home with the OS's own operating manual.
 
 - [x] Create repo (`agentic-os` or similar) with `PLAN.md` (this file) at root. *(2026-07-09: `~/Projects/agentic-os`)*
-- [x] Write root `CLAUDE.md`: naming conventions, directory layout, where outputs go, budget rules, the dual-write rule, the model policy table above. *(VAULT_PATH resolved to `~/Desktop/Chris P HQ`; Supabase ref still TODO by design)*
+- [x] Write root `CLAUDE.md`: naming conventions, directory layout, where outputs go, budget rules, the dual-write rule, the model policy table above. *(VAULT_PATH resolved to a personal Obsidian vault; Supabase ref still TODO by design)*
 - [x] Set up the cost ledger (append-only file or Supabase table; loops write to it). *(file: `ledger/ledger.jsonl`, schema in `ledger/README.md`)*
-- [x] Vendor Printify OAuth plumbing from `mockup-engine` into `lib/printify/`. Smoke-test with a dry run. *(6/6 checks incl. live read-only shops call — shop 26220914 verified)*
+- [x] Vendor Printify OAuth plumbing from `mockup-engine` into `lib/printify/`. Smoke-test with a dry run. *(6/6 checks incl. live read-only shops call — shop verified)*
 - [x] Install `workflow-audit` skill (personal scope: `~/.claude/skills/workflow-audit/` — it will be reused for other domains). *(from `~/Downloads/workflow-audit.skill`)*
 
 **Done when:** a fresh Claude Code session in the repo can explain the OS's rules from `CLAUDE.md` alone, and a Printify dry-run passes.
@@ -85,7 +85,7 @@ Effort stays at the default (`high`) for scheduled jobs; never stack `max`/`ultr
 **Goal:** the promotion path — skill → scheduled automation → self-improving loop — running unattended.
 
 **Model split for this phase (2026-07-12, from Chris's planning chat) — ⚠️ REMIND CHRIS TO SWITCH MODELS AT EACH TRANSITION, he asked not to be allowed to forget:**
-1. ✅ Schema + runner *architecture* → **Fable 5** (done 2026-07-12: Supabase project `your-project-ref` live with the five tables applied; runner contract in `loops/README.md`; schema contract in `supabase/README.md`).
+1. ✅ Schema + runner *architecture* → **Fable 5** (done 2026-07-12: Supabase project live with the five tables applied; runner contract in `loops/README.md`; schema contract in `supabase/README.md`).
 2. ⏭️ `run.sh`, plists, loop prompt files → **Opus 4.8** (mechanical, implement from `loops/README.md`).
 3. The loops themselves run on their own pinned models per the policy table (Haiku nightly / Opus weekly / Sonnet listing-pipeline) — pinned in `loops/<name>/model` files, so no session switching involved (Prime rule 4).
 

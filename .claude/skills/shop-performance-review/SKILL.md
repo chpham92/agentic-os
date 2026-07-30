@@ -80,7 +80,7 @@ The CSV and Stats will never match line-for-line. Encode why:
 ## Output
 
 A dated review note to `"$VAULT_PATH/aios/shop-performance-review/YYYY-MM-review.md"`
-(`VAULT_PATH="/Users/chrispham/Desktop/Chris P HQ"` — quote it). Structure:
+(your vault's absolute path — quote it if it has spaces). Structure:
 headline profit verdict → reconciliation → traffic/engagement → ad ROAS triage →
 flagged decisions (ranked by $) → data gaps → self-eval. Create the folder +
 `_index.md` on first run; add each review to the index.

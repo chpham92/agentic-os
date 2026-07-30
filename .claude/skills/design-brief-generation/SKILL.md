@@ -105,7 +105,7 @@ that's optional and separate — the real target is his tools.
 
 Write a dated note (concept, final prompt, thread-color map, which generation
 won) to `"$VAULT_PATH/aios/design-brief-generation/YYYY-MM-DD-<desc>.md"`
-(`VAULT_PATH="/Users/chrispham/Desktop/Chris P HQ"` — quote it). Create the
+(your vault's absolute path — quote it if it has spaces). Create the
 folder + `_index.md` on first run. This is the OS's only automation-writable
 path (CLAUDE.md, Prime rule 7).
 

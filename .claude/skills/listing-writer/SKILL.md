@@ -133,7 +133,7 @@ description doesn't repeat them.
 ## Log the run
 
 Write the final copy to `"$VAULT_PATH/aios/listing-writer/YYYY-MM-DD-<desc>.md"`
-(`VAULT_PATH="/Users/chrispham/Desktop/Chris P HQ"` — quote it). Create the
+(your vault's absolute path — quote it if it has spaces). Create the
 folder + `_index.md` on first run.
 
 ## Worked example — and the failure that produced these rules (2026-07-14)

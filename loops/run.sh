@@ -69,11 +69,12 @@ mkdir -p "$NOTE_DIR" "$OUT_DIR"
 # --- render prompt (placeholder substitution, no envsubst dependency) ------
 RENDERED="$(mktemp)"; trap 'rm -f "$RENDERED" "$RESULT"' EXIT
 RUN_ID="$RUN_ID" NOTE_PATH="$NOTE_PATH" VAULT_PATH="$VAULT_PATH" \
-OUT_DIR="$OUT_DIR" TODAY="$TODAY" python3 - "$LOOP_DIR/prompt.md" "$RENDERED" <<'PY'
+OUT_DIR="$OUT_DIR" TODAY="$TODAY" ETSY_DROP_PATH="${ETSY_DROP_PATH:-}" \
+python3 - "$LOOP_DIR/prompt.md" "$RENDERED" <<'PY'
 import os, sys
 src, dst = sys.argv[1], sys.argv[2]
 t = open(src, encoding="utf-8").read()
-for k in ("RUN_ID","NOTE_PATH","VAULT_PATH","OUT_DIR","TODAY"):
+for k in ("RUN_ID","NOTE_PATH","VAULT_PATH","OUT_DIR","TODAY","ETSY_DROP_PATH"):
     t = t.replace("{{%s}}" % k, os.environ[k])
 open(dst, "w", encoding="utf-8").write(t)
 PY

@@ -1,6 +1,6 @@
 # supabase/ — UI-state schema (the dual-write's structured half)
 
-- **Project ref:** `your-project-ref` · URL `https://your-project-ref.supabase.co` · us-west-1 · free tier ($0/mo)
+- **Project ref/URL:** set via `SUPABASE_URL` in `~/.config/aios/env` (see `loops/env.sh`) · us-west-1 · free tier ($0/mo)
 - Created 2026-07-12 (Fable design session). The org's other project belongs to
   the S&C program generator — do not mix.
 - Migrations live here (`migrations/`) and are applied via the Supabase MCP.

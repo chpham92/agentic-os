@@ -105,7 +105,7 @@ the pipeline). No human gate — this is exploratory; Chris picks from the tiers
 Per the OS's close-the-loop rule, write a short dated note of what was researched
 and the shortlist produced so future runs (and the weekly review) can see what
 was already considered. Path: `"$VAULT_PATH/aios/niche-research/YYYY-MM-DD-<desc>.md"`
-where `VAULT_PATH="/Users/chrispham/Desktop/Chris P HQ"` (quote it — spaces). This
+where `VAULT_PATH` is your vault's absolute path (quote it if it has spaces). This
 is the OS's designated machine-write folder (CLAUDE.md, Paths + Prime rule 7);
 create `aios/niche-research/` on first run with an `_index.md`, and add each note
 to that index. Do not write elsewhere in the vault.

@@ -152,7 +152,7 @@ big? Reject and re-roll anything that fails — a faithful mockup is the point.
 
 Write a dated note (design, colors used, which prompts, which mockups kept) to
 `"$VAULT_PATH/aios/mockup-generation/YYYY-MM-DD-<desc>.md"`
-(`VAULT_PATH="/Users/chrispham/Desktop/Chris P HQ"` — quote it). Create the
+(your vault's absolute path — quote it if it has spaces). Create the
 folder + `_index.md` on first run.
 
 ## Worked example (validated 2026-07-11)
